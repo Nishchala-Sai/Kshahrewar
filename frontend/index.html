@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kshahrewar — Career Platform</title>
+  <link rel="stylesheet" href="css/global.css">
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #6C63FF11 0%, #00C9A711 100%);
+    }
+    .auth-container {
+      width: 100%;
+      max-width: 440px;
+      padding: 24px;
+    }
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .auth-logo h1 {
+      color: var(--primary);
+      font-size: 2.2rem;
+    }
+    .auth-logo p {
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+    .auth-tabs {
+      display: flex;
+      background: var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      margin-bottom: 24px;
+    }
+    .auth-tab {
+      flex: 1;
+      padding: 9px;
+      border: none;
+      background: transparent;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+    .auth-tab.active {
+      background: white;
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+    .auth-form { display: none; }
+    .auth-form.active { display: block; }
+    .divider-text {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      margin: 16px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-logo">
+      <h1>🎯 Kshahrewar</h1>
+      <p>Your personalised engineering career companion</p>
+    </div>
+
+    <div class="card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Login</button>
+        <button class="auth-tab" onclick="switchTab('signup')">Sign Up</button>
+      </div>
+
+      <div id="alert-box"></div>
+
+      <!-- Login Form -->
+      <div class="auth-form active" id="login-form">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" class="form-control" id="login-email" placeholder="you@college.edu">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" class="form-control" id="login-password" placeholder="Your password">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="handleLogin()">Login →</button>
+        <div class="divider-text" style="margin-top:16px">
+          Placement officer? Use your admin credentials.
+        </div>
+      </div>
+
+      <!-- Signup Form -->
+      <div class="auth-form" id="signup-form">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" class="form-control" id="signup-name" placeholder="Your full name">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" class="form-control" id="signup-email" placeholder="you@college.edu">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" class="form-control" id="signup-password" placeholder="Min 6 characters">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="handleSignup()">Create Account →</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    // Redirect if already logged in
+    if (getToken()) window.location.href = "/dashboard.html";
+
+    function switchTab(tab) {
+      document.querySelectorAll(".auth-tab").forEach((t, i) => {
+        t.classList.toggle("active", (i === 0 && tab === "login") || (i === 1 && tab === "signup"));
+      });
+      document.getElementById("login-form").classList.toggle("active", tab === "login");
+      document.getElementById("signup-form").classList.toggle("active", tab === "signup");
+      document.getElementById("alert-box").innerHTML = "";
+    }
+
+    function showAlert(msg, type = "error") {
+      document.getElementById("alert-box").innerHTML =
+        `<div class="alert alert-${type}">${msg}</div>`;
+    }
+
+    async function handleLogin() {
+      const email    = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-password").value;
+      if (!email || !password) return showAlert("Please fill in all fields.");
+      try {
+        const data = await login(email, password);
+        setToken(data.token);
+        setUser({ id: data.user_id, name: data.name, is_placement_officer: data.is_placement_officer });
+        if (data.is_placement_officer) {
+          window.location.href = "/dashboard.html";
+        } else if (!data.onboarding_complete) {
+          window.location.href = "/onboarding.html";
+        } else {
+          window.location.href = "/dashboard.html";
+        }
+      } catch (e) {
+        showAlert(e.message);
+      }
+    }
+
+    async function handleSignup() {
+      const name     = document.getElementById("signup-name").value.trim();
+      const email    = document.getElementById("signup-email").value.trim();
+      const password = document.getElementById("signup-password").value;
+      if (!name || !email || !password) return showAlert("Please fill in all fields.");
+      if (password.length < 6) return showAlert("Password must be at least 6 characters.");
+      try {
+        const data = await signup(name, email, password);
+        setToken(data.token);
+        setUser({ id: data.user_id, name: data.name });
+        showAlert("Account created! Taking you to onboarding...", "success");
+        setTimeout(() => window.location.href = "/onboarding.html", 1000);
+      } catch (e) {
+        showAlert(e.message);
+      }
+    }
+
+    // Enter key support
+    document.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        const loginActive = document.getElementById("login-form").classList.contains("active");
+        loginActive ? handleLogin() : handleSignup();
+      }
+    });
+  </script>
+</body>
+</html>
+```
+
+---
+
+Now open your browser and go to:
+```
+http://127.0.0.1:8000

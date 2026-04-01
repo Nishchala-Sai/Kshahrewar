@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kshahrewar — Setup Your Profile</title>
+  <link rel="stylesheet" href="css/global.css">
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #6C63FF11 0%, #00C9A711 100%);
+    }
+    .onboarding-container { width: 100%; max-width: 560px; padding: 24px; }
+    .step-header { text-align: center; margin-bottom: 28px; }
+    .step-header h2 { margin-bottom: 6px; }
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      margin-bottom: 32px;
+    }
+    .step-dot {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem; font-weight: 700;
+      background: var(--border); color: var(--text-muted);
+      transition: all 0.3s;
+      position: relative; z-index: 1;
+    }
+    .step-dot.active { background: var(--primary); color: white; box-shadow: 0 0 0 4px var(--primary-light); }
+    .step-dot.done { background: var(--success); color: white; }
+    .step-line {
+      height: 2px; width: 60px;
+      background: var(--border); transition: background 0.3s;
+    }
+    .step-line.done { background: var(--success); }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* Goal grid */
+    .goals-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .goal-card {
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: white;
+    }
+    .goal-card:hover { border-color: var(--primary); background: var(--primary-light); }
+    .goal-card.selected { border-color: var(--primary); background: var(--primary-light); }
+    .goal-card .goal-icon { font-size: 1.4rem; margin-bottom: 4px; }
+    .goal-card .goal-name { font-size: 0.88rem; font-weight: 600; color: var(--text); }
+    .goal-card .goal-desc { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* Skill tags */
+    .skills-container { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+
+    /* Proficiency selector */
+    .proficiency-row {
+      display: flex; gap: 8px; align-items: center;
+      font-size: 0.85rem; margin-bottom: 10px;
+    }
+    .prof-btn {
+      padding: 4px 12px;
+      border-radius: 99px;
+      border: 1.5px solid var(--border);
+      background: white; cursor: pointer;
+      font-size: 0.8rem; font-weight: 500;
+      transition: all 0.15s;
+    }
+    .prof-btn.active { border-color: var(--primary); background: var(--primary); color: white; }
+
+    .branch-selector { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .branch-btn {
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 8px;
+      cursor: pointer; text-align: center;
+      background: white; transition: all 0.2s;
+      font-size: 0.82rem; font-weight: 600; color: var(--text-muted);
+    }
+    .branch-btn .branch-icon { font-size: 1.3rem; display: block; margin-bottom: 4px; }
+    .branch-btn:hover, .branch-btn.selected {
+      border-color: var(--primary); background: var(--primary-light); color: var(--primary);
+    }
+
+    .selected-skills-list {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      padding: 12px; background: var(--bg);
+      border-radius: var(--radius-sm);
+      min-height: 48px; margin-bottom: 12px;
+    }
+    .selected-skill-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--primary); color: white;
+      padding: 4px 10px; border-radius: 99px; font-size: 0.8rem;
+    }
+    .selected-skill-tag button {
+      background: none; border: none; color: white; cursor: pointer;
+      font-size: 0.9rem; line-height: 1; padding: 0;
+    }
+    .skills-search { width: 100%; margin-bottom: 10px; }
+    .proficiency-note { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px; }
+
+    .file-upload-area {
+      border: 2px dashed var(--border); border-radius: var(--radius-sm);
+      padding: 24px; text-align: center; cursor: pointer;
+      transition: all 0.2s; margin-bottom: 12px;
+    }
+    .file-upload-area:hover { border-color: var(--primary); background: var(--primary-light); }
+    .file-upload-area.has-file { border-color: var(--success); background: #d1fae5; }
+
+    .nav-buttons { display: flex; gap: 12px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+<div class="onboarding-container">
+  <div class="auth-logo" style="text-align:center; margin-bottom:24px">
+    <a href="/" style="font-size:1.4rem; font-weight:700; color:var(--primary); text-decoration:none;">🎯 Kshahrewar</a>
+  </div>
+
+  <!-- Step Indicator -->
+  <div class="step-indicator">
+    <div class="step-dot active" id="dot-1">1</div>
+    <div class="step-line" id="line-1"></div>
+    <div class="step-dot" id="dot-2">2</div>
+    <div class="step-line" id="line-2"></div>
+    <div class="step-dot" id="dot-3">3</div>
+  </div>
+
+  <div class="card">
+    <div id="alert-box"></div>
+
+    <!-- ── Screen 1: Branch & Semester ── -->
+    <div class="screen active" id="screen-1">
+      <div class="step-header">
+        <h2>Tell us about yourself</h2>
+        <p>We'll personalise everything based on your branch and semester.</p>
+      </div>
+
+      <div class="form-group">
+        <label>Your Branch</label>
+        <div class="branch-selector">
+          <button class="branch-btn" data-branch="CSE" onclick="selectBranch(this)">
+            <span class="branch-icon">💻</span>CSE
+          </button>
+          <button class="branch-btn" data-branch="IT" onclick="selectBranch(this)">
+            <span class="branch-icon">🖥️</span>IT
+          </button>
+          <button class="branch-btn" data-branch="CSE-AIML" onclick="selectBranch(this)">
+            <span class="branch-icon">🤖</span>CSE-AIML
+          </button>
+          <button class="branch-btn" data-branch="ECE" onclick="selectBranch(this)">
+            <span class="branch-icon">📡</span>ECE
+          </button>
+          <button class="branch-btn" data-branch="EEE" onclick="selectBranch(this)">
+            <span class="branch-icon">⚡</span>EEE
+          </button>
+          <button class="branch-btn" data-branch="Mechanical" onclick="selectBranch(this)">
+            <span class="branch-icon">⚙️</span>Mechanical
+          </button>
+          <button class="branch-btn" data-branch="Civil" onclick="selectBranch(this)">
+            <span class="branch-icon">🏗️</span>Civil
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Current Semester</label>
+        <select class="form-control" id="semester-select">
+          <option value="">Select your semester</option>
+          <option value="1">Semester 1</option>
+          <option value="2">Semester 2</option>
+          <option value="3">Semester 3</option>
+          <option value="4">Semester 4</option>
+          <option value="5">Semester 5</option>
+          <option value="6">Semester 6</option>
+          <option value="7">Semester 7</option>
+          <option value="8">Semester 8</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>GitHub URL <span style="color:var(--text-muted);font-weight:400">(optional)</span></label>
+        <input type="url" class="form-control" id="github-url" placeholder="https://github.com/yourusername">
+      </div>
+      <div class="form-group">
+        <label>LinkedIn URL <span style="color:var(--text-muted);font-weight:400">(optional)</span></label>
+        <input type="url" class="form-control" id="linkedin-url" placeholder="https://linkedin.com/in/yourprofile">
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="nextScreen(1)">Continue →</button>
+    </div>
+
+    <!-- ── Screen 2: Goal Selection ── -->
+    <div class="screen" id="screen-2">
+      <div class="step-header">
+        <h2>What's your career goal?</h2>
+        <p>Pick the path you want to take. This drives your entire roadmap.</p>
+      </div>
+
+      <div class="goals-grid" id="goals-grid">
+        <!-- Populated by JS based on branch -->
+      </div>
+
+      <div class="form-group" style="margin-top:8px">
+        <label>Or type a custom goal</label>
+        <input type="text" class="form-control" id="custom-goal" placeholder="e.g. Become a data scientist at a startup">
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn btn-outline" onclick="prevScreen(2)">← Back</button>
+        <button class="btn btn-primary" style="flex:1" onclick="nextScreen(2)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- ── Screen 3: Skills & Resume ── -->
+    <div class="screen" id="screen-3">
+      <div class="step-header">
+        <h2>What skills do you have?</h2>
+        <p>Select your skills and rate your proficiency honestly.</p>
+      </div>
+
+      <input type="text" class="form-control skills-search" id="skills-search"
+        placeholder="🔍 Search skills..." oninput="filterSkills(this.value)">
+
+      <div class="selected-skills-list" id="selected-skills-display">
+        <span style="color:var(--text-muted);font-size:0.82rem;align-self:center">No skills selected yet</span>
+      </div>
+
+      <div class="skills-container" id="skills-grid">
+        <!-- populated by JS -->
+      </div>
+
+      <hr class="divider">
+
+      <div class="form-group">
+        <label>Upload Resume (PDF) <span style="color:var(--text-muted);font-weight:400">(optional — we'll auto-detect your skills)</span></label>
+        <div class="file-upload-area" id="upload-area" onclick="document.getElementById('resume-file').click()">
+          <div style="font-size:2rem">📄</div>
+          <p style="margin-top:8px" id="upload-label">Click to upload your resume PDF</p>
+        </div>
+        <input type="file" id="resume-file" accept=".pdf" style="display:none" onchange="handleFileSelect(this)">
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn btn-outline" onclick="prevScreen(3)">← Back</button>
+        <button class="btn btn-primary" style="flex:1" id="finish-btn" onclick="finishOnboarding()">Finish Setup 🚀</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  requireAuth();
+
+  let selectedBranch = null;
+  let selectedGoalId = null;
+  let customGoalText = "";
+  let selectedSkills = {}; // skill_name -> proficiency (1,2,3)
+  let resumeFile = null;
+
+  const GOALS_BY_BRANCH = {
+    CSE: [
+      { id: 1, icon: "🏆", name: "FAANG/MAANG Placement", desc: "Google, Amazon, Meta, etc." },
+      { id: 2, icon: "💼", name: "Service Company", desc: "TCS, Infosys, Wipro" },
+      { id: 3, icon: "📝", name: "GATE CS", desc: "M.Tech / PSU via GATE" },
+      { id: 4, icon: "✈️", name: "GRE + MS Abroad", desc: "Masters in US/Europe" },
+      { id: 5, icon: "💡", name: "Startup / Entrepreneurship", desc: "Build your own product" },
+      { id: 6, icon: "🤖", name: "AI/ML Research", desc: "Research & deep tech" },
+      { id: 7, icon: "🌐", name: "Freelancing", desc: "Independent projects" },
+      { id: 8, icon: "🔓", name: "Open Source", desc: "Contribute to OSS" },
+    ],
+    IT: [
+      { id: 1, icon: "🏆", name: "Product Company", desc: "Top tech companies" },
+      { id: 2, icon: "💼", name: "Service Company", desc: "TCS, Infosys, Wipro" },
+      { id: 3, icon: "📝", name: "GATE CS", desc: "M.Tech via GATE" },
+      { id: 5, icon: "💡", name: "Startup", desc: "Build your own product" },
+      { id: 7, icon: "🌐", name: "Freelancing", desc: "Independent projects" },
+      { id: 4, icon: "✈️", name: "GRE + MS Abroad", desc: "Masters in US/Europe" },
+    ],
+    "CSE-AIML": [
+      { id: 6, icon: "🤖", name: "AI/ML Research", desc: "Research & deep tech" },
+      { id: 1, icon: "🏆", name: "FAANG/MAANG Placement", desc: "Google, Amazon, Meta" },
+      { id: 9, icon: "📊", name: "Data Science", desc: "Analytics & data roles" },
+      { id: 5, icon: "💡", name: "Startup / AI Product", desc: "Build AI products" },
+      { id: 4, icon: "✈️", name: "GRE + MS Abroad", desc: "Masters in AI/ML" },
+    ],
+    ECE: [
+      { id: 10, icon: "🔬", name: "VLSI / Chip Design", desc: "Qualcomm, Intel, TI" },
+      { id: 11, icon: "🔧", name: "Embedded Systems", desc: "IoT & firmware roles" },
+      { id: 12, icon: "🏛️", name: "PSU Jobs", desc: "BSNL, BHEL, DRDO" },
+      { id: 3,  icon: "📝", name: "GATE ECE", desc: "M.Tech via GATE" },
+      { id: 4,  icon: "✈️", name: "GRE + MS in ECE", desc: "Masters abroad" },
+      { id: 1,  icon: "💻", name: "Software Pivot", desc: "Move into software dev" },
+    ],
+    EEE: [
+      { id: 13, icon: "⚡", name: "Power Sector PSU", desc: "NTPC, PGCIL, APSPDCL" },
+      { id: 3,  icon: "📝", name: "GATE EEE", desc: "M.Tech via GATE" },
+      { id: 14, icon: "🌱", name: "Energy & Renewables", desc: "Solar, wind startups" },
+      { id: 15, icon: "🤖", name: "SCADA & Automation", desc: "Industrial automation" },
+      { id: 4,  icon: "✈️", name: "GRE + MS Power Systems", desc: "Masters abroad" },
+      { id: 1,  icon: "💻", name: "Software Pivot", desc: "Move into software" },
+    ],
+    Mechanical: [
+      { id: 16, icon: "🏭", name: "Core Manufacturing", desc: "L&T, Tata Motors, DRDO" },
+      { id: 12, icon: "🏛️", name: "PSU Jobs", desc: "ONGC, BHEL, HAL" },
+      { id: 3,  icon: "📝", name: "GATE ME", desc: "M.Tech via GATE" },
+      { id: 17, icon: "✏️", name: "Product Design / CAD", desc: "CAD/CAM & design roles" },
+      { id: 4,  icon: "✈️", name: "GRE + MS Mechanical", desc: "Masters abroad" },
+    ],
+    Civil: [
+      { id: 18, icon: "🏗️", name: "Construction Companies", desc: "L&T, Shapoorji" },
+      { id: 19, icon: "🏛️", name: "Govt / PWD / CPWD", desc: "Government bodies" },
+      { id: 12, icon: "🚂", name: "PSU Jobs", desc: "RVNL, NHAI" },
+      { id: 3,  icon: "📝", name: "GATE CE", desc: "M.Tech via GATE" },
+      { id: 20, icon: "🔩", name: "Structural Design", desc: "Structural engineering" },
+      { id: 4,  icon: "✈️", name: "GRE + MS Civil", desc: "Masters abroad" },
+    ],
+  };
+
+  const SKILLS_BY_BRANCH = {
+    CSE: ["Python","Java","C++","JavaScript","React","Node.js","SQL","MySQL","PostgreSQL","MongoDB","Machine Learning","Deep Learning","TensorFlow","PyTorch","Data Structures","Algorithms","System Design","Git","Docker","Linux","HTML","CSS","FastAPI","Flask","Django","AWS","Kubernetes","NumPy","Pandas","scikit-learn"],
+    IT: ["Python","Java","JavaScript","React","Node.js","SQL","HTML","CSS","Git","Docker","Machine Learning","System Design","AWS","MongoDB","PostgreSQL"],
+    "CSE-AIML": ["Python","Machine Learning","Deep Learning","TensorFlow","PyTorch","NumPy","Pandas","scikit-learn","Data Structures","Algorithms","SQL","Git","AWS","Kubernetes","R"],
+    ECE: ["Verilog","VHDL","MATLAB","Embedded C","Arduino","Raspberry Pi","Circuit Design","Signal Processing","Python","C","PCB Design","FPGA","LTSpice","Proteus"],
+    EEE: ["Power Systems","MATLAB","Circuit Design","Embedded C","SCADA","AutoCAD Electrical","Python","PLC Programming","Power Electronics"],
+    Mechanical: ["AutoCAD","SolidWorks","MATLAB","ANSYS","CAD/CAM","Manufacturing Processes","Thermodynamics","Fluid Mechanics","Python","GD&T"],
+    Civil: ["AutoCAD","STAAD Pro","ETABS","Revit","SAP2000","Surveying","Estimation","MS Project","Python","MATLAB"],
+  };
+
+  function selectBranch(el) {
+    document.querySelectorAll(".branch-btn").forEach(b => b.classList.remove("selected"));
+    el.classList.add("selected");
+    selectedBranch = el.dataset.branch;
+  }
+
+  function populateGoals() {
+    const goals = GOALS_BY_BRANCH[selectedBranch] || GOALS_BY_BRANCH.CSE;
+    const grid = document.getElementById("goals-grid");
+    grid.innerHTML = goals.map(g => `
+      <div class="goal-card" data-goal-id="${g.id}" data-goal-name="${g.name}" onclick="selectGoal(this)">
+        <div class="goal-icon">${g.icon}</div>
+        <div class="goal-name">${g.name}</div>
+        <div class="goal-desc">${g.desc}</div>
+      </div>
+    `).join("");
+  }
+
+  function selectGoal(el) {
+    document.querySelectorAll(".goal-card").forEach(c => c.classList.remove("selected"));
+    el.classList.add("selected");
+    selectedGoalId = parseInt(el.dataset.goalId);
+    document.getElementById("custom-goal").value = "";
+  }
+
+  function populateSkills() {
+    const skills = SKILLS_BY_BRANCH[selectedBranch] || SKILLS_BY_BRANCH.CSE;
+    const grid = document.getElementById("skills-grid");
+    grid.innerHTML = skills.map(s => `
+      <span class="skill-tag" data-skill="${s}" onclick="toggleSkill(this)">${s}</span>
+    `).join("");
+  }
+
+  function filterSkills(query) {
+    const q = query.toLowerCase();
+    document.querySelectorAll("#skills-grid .skill-tag").forEach(tag => {
+      tag.style.display = tag.dataset.skill.toLowerCase().includes(q) ? "" : "none";
+    });
+  }
+
+  function toggleSkill(el) {
+    const skill = el.dataset.skill;
+    if (selectedSkills[skill]) {
+      delete selectedSkills[skill];
+      el.classList.remove("selected");
+    } else {
+      selectedSkills[skill] = 2; // default intermediate
+      el.classList.add("selected");
+    }
+    renderSelectedSkills();
+  }
+
+  function renderSelectedSkills() {
+    const display = document.getElementById("selected-skills-display");
+    const keys = Object.keys(selectedSkills);
+    if (keys.length === 0) {
+      display.innerHTML = `<span style="color:var(--text-muted);font-size:0.82rem;align-self:center">No skills selected yet</span>`;
+      return;
+    }
+    display.innerHTML = keys.map(skill => {
+      const prof = selectedSkills[skill];
+      const labels = ["","Beginner","Intermediate","Strong"];
+      return `
+        <div style="display:flex;flex-direction:column;gap:4px;background:white;border:1px solid var(--border);border-radius:8px;padding:8px 10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span style="font-size:0.82rem;font-weight:600">${skill}</span>
+            <button onclick="removeSkill('${skill}')" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.9rem">✕</button>
+          </div>
+          <div style="display:flex;gap:4px">
+            ${[1,2,3].map(p => `
+              <button class="prof-btn ${prof === p ? 'active' : ''}"
+                onclick="setProficiency('${skill}', ${p})">${labels[p]}</button>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function removeSkill(skill) {
+    delete selectedSkills[skill];
+    const tag = document.querySelector(`[data-skill="${skill}"]`);
+    if (tag) tag.classList.remove("selected");
+    renderSelectedSkills();
+  }
+
+  function setProficiency(skill, level) {
+    selectedSkills[skill] = level;
+    renderSelectedSkills();
+  }
+
+  function handleFileSelect(input) {
+    if (input.files[0]) {
+      resumeFile = input.files[0];
+      const area = document.getElementById("upload-area");
+      const label = document.getElementById("upload-label");
+      area.classList.add("has-file");
+      label.textContent = `✓ ${resumeFile.name}`;
+    }
+  }
+
+  function showAlert(msg, type = "error") {
+    document.getElementById("alert-box").innerHTML =
+      `<div class="alert alert-${type}">${msg}</div>`;
+  }
+
+  function nextScreen(current) {
+    if (current === 1) {
+      if (!selectedBranch) return showAlert("Please select your branch.");
+      if (!document.getElementById("semester-select").value) return showAlert("Please select your semester.");
+      populateGoals();
+      populateSkills();
+    }
+    if (current === 2) {
+      const custom = document.getElementById("custom-goal").value.trim();
+      if (!selectedGoalId && !custom) return showAlert("Please select a goal or type a custom one.");
+      customGoalText = custom;
+    }
+    document.getElementById("alert-box").innerHTML = "";
+    document.getElementById(`screen-${current}`).classList.remove("active");
+    document.getElementById(`screen-${current + 1}`).classList.add("active");
+    document.getElementById(`dot-${current}`).classList.remove("active");
+    document.getElementById(`dot-${current}`).classList.add("done");
+    document.getElementById(`dot-${current}`).textContent = "✓";
+    document.getElementById(`line-${current}`).classList.add("done");
+    document.getElementById(`dot-${current + 1}`).classList.add("active");
+  }
+
+  function prevScreen(current) {
+    document.getElementById(`screen-${current}`).classList.remove("active");
+    document.getElementById(`screen-${current - 1}`).classList.add("active");
+    document.getElementById(`dot-${current}`).classList.remove("active");
+    document.getElementById(`dot-${current - 1}`).classList.remove("done");
+    document.getElementById(`dot-${current - 1}`).classList.add("active");
+    document.getElementById(`dot-${current - 1}`).textContent = current - 1;
+    document.getElementById(`line-${current - 1}`).classList.remove("done");
+  }
+
+  async function finishOnboarding() {
+    const btn = document.getElementById("finish-btn");
+    btn.disabled = true; btn.textContent = "Setting up...";
+
+    try {
+      // 1. Complete basic onboarding
+      await completeOnboarding({
+        branch: selectedBranch,
+        semester: parseInt(document.getElementById("semester-select").value),
+        github_url: document.getElementById("github-url").value.trim(),
+        linkedin_url: document.getElementById("linkedin-url").value.trim(),
+      });
+
+      // 2. Save skills (one by one via the available API structure)
+      // Skills saving would go through a dedicated endpoint — for now store locally
+      // and the dashboard will pick them up
+      const skillsToSave = Object.entries(selectedSkills).map(([name, proficiency]) => ({
+        name, proficiency
+      }));
+      localStorage.setItem("pendingSkills", JSON.stringify(skillsToSave));
+      localStorage.setItem("selectedGoalId", selectedGoalId || "");
+      localStorage.setItem("customGoal", customGoalText || "");
+
+      showAlert("Profile setup complete! Loading your dashboard...", "success");
+      setTimeout(() => window.location.href = "/dashboard.html", 1200);
+    } catch(e) {
+      showAlert(e.message);
+      btn.disabled = false;
+      btn.textContent = "Finish Setup 🚀";
+    }
+  }
+</script>
+</body>
+</html>

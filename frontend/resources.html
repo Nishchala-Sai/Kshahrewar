@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kshahrewar — Resources</title>
+  <link rel="stylesheet" href="css/global.css">
+  <style>
+    .resources-hero {
+      background: linear-gradient(135deg, #7c3aed 0%, #6C63FF 100%);
+      border-radius: var(--radius); padding: 28px 32px;
+      color: white; margin-bottom: 28px;
+    }
+    .resources-hero h1 { color: white; margin-bottom: 4px; }
+    .resources-hero p  { color: rgba(255,255,255,0.85); margin: 0; }
+
+    .resource-type-tabs {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px;
+    }
+    .res-type-chip {
+      padding: 7px 18px; border-radius: 99px;
+      border: 1.5px solid var(--border); background: white;
+      font-size: 0.85rem; font-weight: 500;
+      cursor: pointer; transition: all 0.2s; color: var(--text-muted);
+    }
+    .res-type-chip.active {
+      background: var(--primary); border-color: var(--primary); color: white;
+    }
+
+    .skill-section { margin-bottom: 32px; }
+    .skill-section-header {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .skill-section-header h3 { margin: 0; font-size: 1rem; }
+    .skill-count { color: var(--text-muted); font-size: 0.82rem; }
+
+    .resources-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .resource-card {
+      background: white; border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); padding: 16px;
+      transition: all 0.2s; text-decoration: none;
+      display: block;
+    }
+    .resource-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow);
+      transform: translateY(-1px);
+    }
+    .res-type-icon {
+      width: 38px; height: 38px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; margin-bottom: 10px;
+    }
+    .res-type-video   { background: #fee2e2; }
+    .res-type-course  { background: #dbeafe; }
+    .res-type-article { background: #d1fae5; }
+    .res-type-problem { background: #fef3c7; }
+
+    .res-title { font-size: 0.92rem; font-weight: 600; color: var(--text); margin-bottom: 6px; line-height: 1.3; }
+    .res-meta  { display: flex; align-items: center; gap: 8px; }
+    .res-source { font-size: 0.78rem; color: var(--text-muted); }
+    .free-badge { font-size: 0.72rem; background: #d1fae5; color: #065f46; padding: 1px 8px; border-radius: 99px; font-weight: 600; }
+
+    .empty-state { text-align:center; padding:64px 24px; color:var(--text-muted); }
+    .empty-state .icon { font-size:3rem; margin-bottom:12px; }
+
+    .search-bar {
+      margin-bottom: 20px;
+    }
+    .search-bar input {
+      width: 100%; padding: 10px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem; background: white;
+    }
+    .search-bar input:focus { outline: none; border-color: var(--primary); }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <a class="navbar-brand" href="/dashboard.html">🎯 <span>Kshahrewar</span></a>
+  <ul class="navbar-nav">
+    <li><a href="/dashboard.html">Dashboard</a></li>
+    <li><a href="/roadmap.html">Roadmap</a></li>
+    <li><a href="/opportunities.html">Opportunities</a></li>
+    <li><a href="/resources.html" class="active">Resources</a></li>
+    <li><a href="/study.html">Study Room</a></li>
+  </ul>
+  <div class="navbar-user">
+    <span id="xp-badge" class="badge badge-purple">✨ 0 XP</span>
+    <div class="avatar" id="user-avatar">?</div>
+    <button class="btn btn-sm btn-outline" onclick="clearAuth()">Logout</button>
+  </div>
+</nav>
+
+<div class="page-wrapper">
+  <div class="resources-hero">
+    <h1>📚 Your Learning Resources</h1>
+    <p>Curated free resources for your skill gaps. Everything here is hand-picked for your goals.</p>
+  </div>
+
+  <div class="search-bar">
+    <input type="text" id="res-search" placeholder="🔍 Search resources..." oninput="filterResources(this.value)">
+  </div>
+
+  <div class="resource-type-tabs">
+    <button class="res-type-chip active" onclick="filterByType('all', this)">All</button>
+    <button class="res-type-chip" onclick="filterByType('video', this)">🎥 Videos</button>
+    <button class="res-type-chip" onclick="filterByType('course', this)">🎓 Courses</button>
+    <button class="res-type-chip" onclick="filterByType('article', this)">📖 Articles</button>
+    <button class="res-type-chip" onclick="filterByType('problem-set', this)">💡 Problem Sets</button>
+  </div>
+
+  <div id="loading" style="text-align:center;padding:60px">
+    <div class="spinner"></div>
+    <p>Loading your personalised resources...</p>
+  </div>
+
+  <div id="resources-container"></div>
+</div>
+
+<button class="chatbot-toggle" id="chat-toggle">💬</button>
+<div class="chatbot-window" id="chatbot-window">
+  <div class="chatbot-header">
+    <span>🤖 Career Advisor</span>
+    <button onclick="toggleChat()" style="background:none;border:none;color:white;cursor:pointer;font-size:1.1rem">✕</button>
+  </div>
+  <div class="chatbot-messages" id="chat-messages">
+    <div class="chat-msg bot">Ask me about any topic or skill you want to learn! 📚</div>
+  </div>
+  <div class="chatbot-input">
+    <input type="text" id="chat-input" placeholder="Ask me anything..." onkeydown="if(event.key==='Enter') sendChat()">
+    <button onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/resources.js"></script>
+</body>
+</html>

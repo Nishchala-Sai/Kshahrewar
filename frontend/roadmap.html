@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kshahrewar — Roadmap</title>
+  <link rel="stylesheet" href="css/global.css">
+  <style>
+    .roadmap-header {
+      background: linear-gradient(135deg, #00C9A7 0%, #0ea5e9 100%);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      color: white;
+      margin-bottom: 28px;
+    }
+    .roadmap-header h1 { color: white; margin-bottom: 4px; }
+    .roadmap-header p  { color: rgba(255,255,255,0.8); margin: 0; }
+    .roadmap-header .progress-bar { margin-top: 16px; background: rgba(255,255,255,0.25); }
+    .roadmap-header .progress-fill { background: white; }
+    .roadmap-header .progress-meta {
+      display: flex; justify-content: space-between;
+      font-size: 0.85rem; color: rgba(255,255,255,0.8); margin-top: 6px;
+    }
+
+    .week-section { margin-bottom: 32px; }
+    .week-label {
+      display: flex; align-items: center; gap: 12px;
+      font-weight: 700; font-size: 0.92rem;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-muted); margin-bottom: 12px;
+    }
+    .week-label::after {
+      content: ""; flex: 1; height: 1px; background: var(--border);
+    }
+
+    .milestone-card {
+      background: white;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 18px 20px;
+      margin-bottom: 10px;
+      display: flex; align-items: flex-start; gap: 14px;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .milestone-card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
+    .milestone-card.completed {
+      border-color: var(--success);
+      background: #f0fdf4;
+    }
+    .milestone-check {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 0.8rem;
+      transition: all 0.2s; margin-top: 2px;
+    }
+    .milestone-card.completed .milestone-check {
+      background: var(--success); border-color: var(--success); color: white;
+    }
+    .milestone-body { flex: 1; }
+    .milestone-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 4px; }
+    .milestone-card.completed .milestone-title { text-decoration: line-through; color: var(--text-muted); }
+    .milestone-desc { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; }
+    .milestone-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .type-badge {
+      font-size: 0.75rem; font-weight: 600; padding: 2px 10px;
+      border-radius: 99px;
+    }
+    .type-learn    { background: #dbeafe; color: #1e40af; }
+    .type-build    { background: #fef3c7; color: #92400e; }
+    .type-practice { background: #d1fae5; color: #065f46; }
+    .type-apply    { background: var(--primary-light); color: var(--primary); }
+
+    .xp-pill {
+      font-size: 0.78rem; font-weight: 600; color: var(--primary);
+      background: var(--primary-light); padding: 2px 10px; border-radius: 99px;
+    }
+
+    .complete-toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+      background: var(--success); color: white;
+      padding: 12px 24px; border-radius: 99px;
+      font-weight: 600; font-size: 0.92rem;
+      box-shadow: 0 4px 20px rgba(16,185,129,0.3);
+      z-index: 9999; opacity: 0; transition: opacity 0.3s;
+      pointer-events: none;
+    }
+
+    .filter-tabs {
+      display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap;
+    }
+    .filter-tab {
+      padding: 6px 18px; border-radius: 99px;
+      border: 1.5px solid var(--border);
+      background: white; cursor: pointer;
+      font-size: 0.85rem; font-weight: 500;
+      color: var(--text-muted); transition: all 0.2s;
+    }
+    .filter-tab.active {
+      background: var(--primary); border-color: var(--primary);
+      color: white;
+    }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <a class="navbar-brand" href="/dashboard.html">🎯 <span>Kshahrewar</span></a>
+  <ul class="navbar-nav">
+    <li><a href="/dashboard.html">Dashboard</a></li>
+    <li><a href="/roadmap.html" class="active">Roadmap</a></li>
+    <li><a href="/opportunities.html">Opportunities</a></li>
+    <li><a href="/resources.html">Resources</a></li>
+    <li><a href="/study.html">Study Room</a></li>
+  </ul>
+  <div class="navbar-user">
+    <span id="xp-badge" class="badge badge-purple">✨ 0 XP</span>
+    <div class="avatar" id="user-avatar">?</div>
+    <button class="btn btn-sm btn-outline" onclick="clearAuth()">Logout</button>
+  </div>
+</nav>
+
+<div class="page-wrapper">
+  <div id="loading" style="text-align:center;padding:80px">
+    <div class="spinner"></div>
+    <p>Loading your roadmap...</p>
+  </div>
+
+  <div id="roadmap-content" class="hidden">
+    <!-- Header -->
+    <div class="roadmap-header">
+      <h1 id="roadmap-title">Your Roadmap</h1>
+      <p id="roadmap-desc">Personalised week-by-week plan to reach your goal.</p>
+      <div class="progress-bar">
+        <div class="progress-fill" id="rm-progress-fill" style="width:0%"></div>
+      </div>
+      <div class="progress-meta">
+        <span id="rm-completed">0 completed</span>
+        <span id="rm-pct">0%</span>
+      </div>
+    </div>
+
+    <!-- Filter tabs -->
+    <div class="filter-tabs">
+      <button class="filter-tab active" onclick="filterMilestones('all', this)">All</button>
+      <button class="filter-tab" onclick="filterMilestones('learn', this)">📚 Learn</button>
+      <button class="filter-tab" onclick="filterMilestones('build', this)">🔨 Build</button>
+      <button class="filter-tab" onclick="filterMilestones('practice', this)">🎯 Practice</button>
+      <button class="filter-tab" onclick="filterMilestones('apply', this)">🚀 Apply</button>
+      <button class="filter-tab" onclick="filterMilestones('pending', this)">⏳ Pending</button>
+    </div>
+
+    <!-- Milestones -->
+    <div id="milestones-container"></div>
+  </div>
+
+  <div id="no-roadmap" class="hidden" style="text-align:center;padding:80px">
+    <div style="font-size:3rem;margin-bottom:16px">🗺️</div>
+    <h2>No roadmap yet</h2>
+    <p style="margin-top:8px">Complete onboarding and set a goal to get your personalised roadmap.</p>
+    <a href="/onboarding.html" class="btn btn-primary mt-16">Set Your Goal →</a>
+  </div>
+</div>
+
+<div class="complete-toast" id="complete-toast"></div>
+
+<button class="chatbot-toggle" id="chat-toggle" title="Ask your career advisor">💬</button>
+<div class="chatbot-window" id="chatbot-window">
+  <div class="chatbot-header">
+    <span>🤖 Career Advisor</span>
+    <button onclick="toggleChat()" style="background:none;border:none;color:white;cursor:pointer;font-size:1.1rem">✕</button>
+  </div>
+  <div class="chatbot-messages" id="chat-messages">
+    <div class="chat-msg bot">Ask me anything about your roadmap or current milestone! 🗺️</div>
+  </div>
+  <div class="chatbot-input">
+    <input type="text" id="chat-input" placeholder="Ask me anything..." onkeydown="if(event.key==='Enter') sendChat()">
+    <button onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/roadmap.js"></script>
+</body>
+</html>

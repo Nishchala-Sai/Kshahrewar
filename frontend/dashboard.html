@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kshahrewar — Dashboard</title>
+  <link rel="stylesheet" href="css/global.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    .welcome-banner {
+      background: linear-gradient(135deg, var(--primary) 0%, #5548e0 60%, #7c3aed 100%);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      color: white;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .welcome-banner::after {
+      content: "🎯";
+      position: absolute;
+      right: 24px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 4rem;
+      opacity: 0.15;
+    }
+    .welcome-banner h1 { color: white; font-size: 1.6rem; margin-bottom: 4px; }
+    .welcome-banner p { color: rgba(255,255,255,0.8); margin: 0; }
+    .welcome-meta {
+      display: flex; gap: 20px; margin-top: 16px; flex-wrap: wrap;
+    }
+    .welcome-meta span {
+      background: rgba(255,255,255,0.15);
+      padding: 4px 14px; border-radius: 99px;
+      font-size: 0.85rem; font-weight: 500;
+    }
+
+    .affirmation-card {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border: none;
+      border-left: 4px solid var(--warning);
+    }
+    .affirmation-card p { color: #92400e; font-style: italic; font-size: 0.95rem; }
+
+    .stat-icon.purple { background: var(--primary-light); }
+    .stat-icon.green  { background: #d1fae5; }
+    .stat-icon.amber  { background: #fef3c7; }
+    .stat-icon.blue   { background: #dbeafe; }
+
+    .focus-card {
+      background: white;
+      border-left: 4px solid var(--secondary);
+    }
+    .focus-label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--secondary); margin-bottom: 6px; }
+
+    .opp-card {
+      background: white; border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 16px;
+      display: flex; align-items: center; gap: 16px;
+      margin-bottom: 10px; transition: box-shadow 0.2s;
+    }
+    .opp-card:hover { box-shadow: var(--shadow); }
+    .match-circle {
+      width: 52px; height: 52px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-weight: 700; font-size: 0.85rem;
+    }
+    .match-high  { background: #d1fae5; color: #065f46; }
+    .match-med   { background: #fef3c7; color: #92400e; }
+    .match-low   { background: #fee2e2; color: #991b1b; }
+
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .section-header h2 { margin: 0; font-size: 1.1rem; }
+
+    .skill-radar-wrap { position: relative; max-width: 280px; margin: 0 auto; }
+
+    .no-data { text-align:center; padding: 32px; color: var(--text-muted); }
+    .no-data .no-data-icon { font-size: 2.5rem; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a class="navbar-brand" href="/dashboard.html">🎯 <span>Kshahrewar</span></a>
+  <ul class="navbar-nav">
+    <li><a href="/dashboard.html" class="active">Dashboard</a></li>
+    <li><a href="/roadmap.html">Roadmap</a></li>
+    <li><a href="/opportunities.html">Opportunities</a></li>
+    <li><a href="/resources.html">Resources</a></li>
+    <li><a href="/study.html">Study Room</a></li>
+  </ul>
+  <div class="navbar-user">
+    <span id="xp-badge" class="badge badge-purple">✨ 0 XP</span>
+    <div class="avatar" id="user-avatar">?</div>
+    <button class="btn btn-sm btn-outline" onclick="clearAuth()">Logout</button>
+  </div>
+</nav>
+
+<div class="page-wrapper">
+  <div id="loading" style="text-align:center;padding:80px">
+    <div class="spinner"></div>
+    <p>Loading your dashboard...</p>
+  </div>
+
+  <div id="dashboard-content" class="hidden">
+
+    <!-- Welcome Banner -->
+    <div class="welcome-banner" id="welcome-banner">
+      <h1 id="welcome-name">Welcome back! 👋</h1>
+      <p id="welcome-goal">Loading your goal...</p>
+      <div class="welcome-meta" id="welcome-meta"></div>
+    </div>
+
+    <!-- Affirmation -->
+    <div class="card affirmation-card mb-24" id="affirmation-card">
+      <p id="affirmation-text">💭 Loading today's affirmation...</p>
+    </div>
+
+    <!-- Stat Cards Row -->
+    <div class="grid-4 mb-24">
+      <div class="stat-card">
+        <div class="stat-icon purple">✨</div>
+        <div class="stat-info">
+          <h3 id="stat-xp">0</h3>
+          <p>Total XP</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon amber">🔥</div>
+        <div class="stat-info">
+          <h3 id="stat-streak">0</h3>
+          <p>Day Streak</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">✅</div>
+        <div class="stat-info">
+          <h3 id="stat-milestones">0/0</h3>
+          <p>Milestones</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon blue">📊</div>
+        <div class="stat-info">
+          <h3 id="stat-progress">0%</h3>
+          <p>Progress</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Today's Focus + Progress -->
+    <div class="grid-2 mb-24">
+      <div class="card focus-card">
+        <div class="focus-label">⚡ Today's Focus</div>
+        <h3 id="today-focus" style="margin-bottom:8px">Loading...</h3>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+        </div>
+        <p id="progress-label" style="font-size:0.82rem;margin-top:6px">0% of roadmap complete</p>
+        <a href="/roadmap.html" class="btn btn-secondary btn-sm mt-16">View Full Roadmap →</a>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2>🎯 Skills Radar</h2>
+        </div>
+        <div class="skill-radar-wrap">
+          <canvas id="radar-chart" height="220"></canvas>
+        </div>
+        <div id="no-skills-msg" class="no-data hidden">
+          <div class="no-data-icon">🎯</div>
+          <p>Add skills in your profile to see your radar chart</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Opportunities -->
+    <div class="card mb-24">
+      <div class="section-header">
+        <h2>💼 Top Matched Opportunities</h2>
+        <a href="/opportunities.html" class="btn btn-sm btn-outline">View All →</a>
+      </div>
+      <div id="opp-list">
+        <div class="spinner"></div>
+      </div>
+    </div>
+
+  </div><!-- /dashboard-content -->
+</div>
+
+<!-- Chatbot -->
+<button class="chatbot-toggle" id="chat-toggle" title="Ask your career advisor">💬</button>
+<div class="chatbot-window" id="chatbot-window">
+  <div class="chatbot-header">
+    <span>🤖 Career Advisor</span>
+    <button onclick="toggleChat()" style="background:none;border:none;color:white;cursor:pointer;font-size:1.1rem">✕</button>
+  </div>
+  <div class="chatbot-messages" id="chat-messages">
+    <div class="chat-msg bot">Hi! I'm your personal career advisor. Ask me anything about your roadmap, skills, or opportunities! 🚀</div>
+  </div>
+  <div class="chatbot-input">
+    <input type="text" id="chat-input" placeholder="Ask me anything..." onkeydown="if(event.key==='Enter') sendChat()">
+    <button onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>

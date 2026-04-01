@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kshahrewar — Opportunities</title>
+  <link rel="stylesheet" href="css/global.css">
+  <style>
+    .opp-hero {
+      background: linear-gradient(135deg, #FF6584 0%, #ff8c42 100%);
+      border-radius: var(--radius); padding: 28px 32px;
+      color: white; margin-bottom: 28px;
+    }
+    .opp-hero h1 { color: white; margin-bottom: 4px; }
+    .opp-hero p  { color: rgba(255,255,255,0.85); margin: 0; }
+
+    .filter-bar {
+      display: flex; gap: 10px; align-items: center;
+      flex-wrap: wrap; margin-bottom: 24px;
+    }
+    .filter-bar input {
+      flex: 1; min-width: 180px;
+      padding: 9px 14px; border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); font-size: 0.9rem;
+      background: white;
+    }
+    .filter-bar input:focus { outline: none; border-color: var(--primary); }
+
+    .type-filter { display: flex; gap: 6px; flex-wrap: wrap; }
+    .type-chip {
+      padding: 6px 16px; border-radius: 99px;
+      border: 1.5px solid var(--border); background: white;
+      font-size: 0.82rem; font-weight: 500; cursor: pointer;
+      transition: all 0.2s; color: var(--text-muted);
+    }
+    .type-chip.active {
+      border-color: var(--primary); background: var(--primary); color: white;
+    }
+
+    .tab-row {
+      display: flex; gap: 0; margin-bottom: 20px;
+      border-bottom: 2px solid var(--border);
+    }
+    .opp-tab {
+      padding: 10px 24px; border: none; background: none;
+      font-size: 0.92rem; font-weight: 500;
+      color: var(--text-muted); cursor: pointer;
+      border-bottom: 2px solid transparent; margin-bottom: -2px;
+      transition: all 0.2s;
+    }
+    .opp-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .opp-grid { display: flex; flex-direction: column; gap: 12px; }
+
+    .opp-full-card {
+      background: white; border: 1.5px solid var(--border);
+      border-radius: var(--radius); padding: 20px 24px;
+      transition: all 0.2s;
+    }
+    .opp-full-card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
+
+    .opp-top { display: flex; align-items: flex-start; gap: 16px; }
+    .opp-match-circle {
+      width: 58px; height: 58px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.88rem; flex-shrink: 0;
+    }
+    .match-high  { background: #d1fae5; color: #065f46; }
+    .match-med   { background: #fef3c7; color: #92400e; }
+    .match-low   { background: #fee2e2; color: #991b1b; }
+
+    .opp-info { flex: 1; min-width: 0; }
+    .opp-title { font-weight: 700; font-size: 1rem; margin-bottom: 2px; }
+    .opp-company { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 8px; }
+    .opp-tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .opp-desc { margin-top: 12px; font-size: 0.88rem; color: var(--text-muted); line-height: 1.5; }
+    .opp-actions { display: flex; gap: 8px; margin-top: 14px; }
+
+    .saved-indicator {
+      font-size: 0.8rem; color: var(--success); font-weight: 600;
+      display: none; align-items: center; gap: 4px;
+    }
+    .saved-indicator.visible { display: flex; }
+
+    .count-badge {
+      background: var(--primary); color: white;
+      width: 20px; height: 20px; border-radius: 50%;
+      font-size: 0.72rem; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-left: 6px;
+    }
+
+    .empty-state { text-align: center; padding: 64px 24px; color: var(--text-muted); }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <a class="navbar-brand" href="/dashboard.html">🎯 <span>Kshahrewar</span></a>
+  <ul class="navbar-nav">
+    <li><a href="/dashboard.html">Dashboard</a></li>
+    <li><a href="/roadmap.html">Roadmap</a></li>
+    <li><a href="/opportunities.html" class="active">Opportunities</a></li>
+    <li><a href="/resources.html">Resources</a></li>
+    <li><a href="/study.html">Study Room</a></li>
+  </ul>
+  <div class="navbar-user">
+    <span id="xp-badge" class="badge badge-purple">✨ 0 XP</span>
+    <div class="avatar" id="user-avatar">?</div>
+    <button class="btn btn-sm btn-outline" onclick="clearAuth()">Logout</button>
+  </div>
+</nav>
+
+<div class="page-wrapper">
+  <div class="opp-hero">
+    <h1>💼 Matched Opportunities</h1>
+    <p>Ranked by how well your skills match each role. The more skills you add, the better the matches.</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-row">
+    <button class="opp-tab active" onclick="switchTab('recommended', this)">
+      Recommended <span class="count-badge" id="rec-count">0</span>
+    </button>
+    <button class="opp-tab" onclick="switchTab('saved', this)">
+      Saved <span class="count-badge" id="saved-count">0</span>
+    </button>
+  </div>
+
+  <!-- Filters (shown for recommended tab) -->
+  <div id="filter-section">
+    <div class="filter-bar">
+      <input type="text" id="search-input" placeholder="🔍 Search opportunities..." oninput="applyFilters()">
+    </div>
+    <div class="type-filter mb-24">
+      <button class="type-chip active" data-type="all" onclick="setTypeFilter('all', this)">All</button>
+      <button class="type-chip" data-type="internship" onclick="setTypeFilter('internship', this)">🎓 Internships</button>
+      <button class="type-chip" data-type="job" onclick="setTypeFilter('job', this)">💼 Jobs</button>
+      <button class="type-chip" data-type="hackathon" onclick="setTypeFilter('hackathon', this)">⚡ Hackathons</button>
+      <button class="type-chip" data-type="competition" onclick="setTypeFilter('competition', this)">🏆 Competitions</button>
+    </div>
+  </div>
+
+  <div id="loading" style="text-align:center;padding:60px">
+    <div class="spinner"></div>
+    <p>Finding your best matches...</p>
+  </div>
+
+  <div class="opp-grid" id="opp-grid"></div>
+</div>
+
+<button class="chatbot-toggle" id="chat-toggle">💬</button>
+<div class="chatbot-window" id="chatbot-window">
+  <div class="chatbot-header">
+    <span>🤖 Career Advisor</span>
+    <button onclick="toggleChat()" style="background:none;border:none;color:white;cursor:pointer;font-size:1.1rem">✕</button>
+  </div>
+  <div class="chatbot-messages" id="chat-messages">
+    <div class="chat-msg bot">Ask me about any opportunity or how to improve your match scores! 💼</div>
+  </div>
+  <div class="chatbot-input">
+    <input type="text" id="chat-input" placeholder="Ask me anything..." onkeydown="if(event.key==='Enter') sendChat()">
+    <button onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/opportunities.js"></script>
+</body>
+</html>

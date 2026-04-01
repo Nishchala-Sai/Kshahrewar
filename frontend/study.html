@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kshahrewar — Study Room</title>
+  <link rel="stylesheet" href="css/global.css">
+  <style>
+    .study-layout {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 24px;
+      align-items: start;
+    }
+    @media(max-width:900px) { .study-layout { grid-template-columns: 1fr; } }
+
+    /* Pomodoro Clock */
+    .pomodoro-card {
+      background: linear-gradient(135deg, #1a1a2e 0%, #2d1b69 100%);
+      border-radius: var(--radius);
+      padding: 40px;
+      text-align: center;
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+    .pomodoro-card::before {
+      content: "";
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at 50% 30%, rgba(108,99,255,0.3) 0%, transparent 70%);
+    }
+    .pomodoro-label {
+      font-size: 0.82rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.1em;
+      color: rgba(255,255,255,0.5); margin-bottom: 8px;
+    }
+    .pomodoro-mode {
+      font-size: 1rem; font-weight: 600;
+      color: var(--secondary); margin-bottom: 24px;
+    }
+    .timer-ring-wrap { position: relative; display: inline-block; margin-bottom: 24px; }
+    .timer-ring {
+      transform: rotate(-90deg);
+      filter: drop-shadow(0 0 12px rgba(108,99,255,0.5));
+    }
+    .timer-ring-bg { stroke: rgba(255,255,255,0.1); }
+    .timer-ring-fill {
+      stroke: #6C63FF;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1s linear;
+    }
+    .timer-display {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .timer-time {
+      font-size: 3.2rem; font-weight: 700;
+      color: white; line-height: 1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .timer-session { font-size: 0.78rem; color: rgba(255,255,255,0.5); margin-top: 4px; }
+
+    .timer-controls { display: flex; gap: 12px; justify-content: center; margin-bottom: 24px; }
+    .timer-btn {
+      width: 52px; height: 52px; border-radius: 50%;
+      border: none; cursor: pointer; font-size: 1.2rem;
+      transition: all 0.2s;
+    }
+    .timer-btn-primary { background: var(--primary); color: white; width: 64px; height: 64px; font-size: 1.4rem; }
+    .timer-btn-primary:hover { background: var(--primary-dark); transform: scale(1.05); }
+    .timer-btn-secondary { background: rgba(255,255,255,0.1); color: white; }
+    .timer-btn-secondary:hover { background: rgba(255,255,255,0.2); }
+
+    .mode-selector {
+      display: flex; gap: 8px; justify-content: center; margin-bottom: 8px;
+    }
+    .mode-btn {
+      padding: 6px 18px; border-radius: 99px;
+      border: 1.5px solid rgba(255,255,255,0.2);
+      background: transparent; color: rgba(255,255,255,0.6);
+      font-size: 0.82rem; font-weight: 500; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .mode-btn.active { background: var(--primary); border-color: var(--primary); color: white; }
+
+    /* Affirmation card */
+    .affirmation-study {
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      border-radius: var(--radius); padding: 20px 24px;
+      border-left: 4px solid var(--warning); margin-bottom: 20px;
+    }
+    .affirmation-study .aff-label {
+      font-size: 0.78rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      color: #92400e; margin-bottom: 6px;
+    }
+    .affirmation-study p { color: #78350f; font-style: italic; margin: 0; }
+
+    /* Streak & XP panel */
+    .side-stats { display: flex; flex-direction: column; gap: 16px; }
+
+    .xp-log {
+      background: white; border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 16px;
+    }
+    .xp-log h3 { font-size: 0.92rem; margin-bottom: 12px; }
+    .xp-entry {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 0; border-bottom: 1px solid var(--border);
+      font-size: 0.83rem;
+    }
+    .xp-entry:last-child { border-bottom: none; }
+    .xp-amount { font-weight: 700; color: var(--primary); }
+
+    .settings-card { background: white; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; }
+    .settings-card h3 { font-size: 0.92rem; margin-bottom: 12px; }
+    .settings-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .settings-row label { font-size: 0.85rem; color: var(--text); }
+    .settings-row input[type="number"] {
+      width: 64px; padding: 4px 8px;
+      border: 1.5px solid var(--border); border-radius: 6px;
+      font-size: 0.9rem; text-align: center;
+    }
+    .settings-row input:focus { outline: none; border-color: var(--primary); }
+
+    .session-complete-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none; align-items: center; justify-content: center;
+      z-index: 9999;
+    }
+    .session-complete-overlay.show { display: flex; }
+    .session-complete-card {
+      background: white; border-radius: var(--radius);
+      padding: 40px; text-align: center; max-width: 360px;
+    }
+    .session-complete-card .icon { font-size: 3rem; margin-bottom: 12px; }
+    .session-complete-card h2 { margin-bottom: 8px; }
+    .session-complete-card p { margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <a class="navbar-brand" href="/dashboard.html">🎯 <span>Kshahrewar</span></a>
+  <ul class="navbar-nav">
+    <li><a href="/dashboard.html">Dashboard</a></li>
+    <li><a href="/roadmap.html">Roadmap</a></li>
+    <li><a href="/opportunities.html">Opportunities</a></li>
+    <li><a href="/resources.html">Resources</a></li>
+    <li><a href="/study.html" class="active">Study Room</a></li>
+  </ul>
+  <div class="navbar-user">
+    <span id="xp-badge" class="badge badge-purple">✨ 0 XP</span>
+    <div class="avatar" id="user-avatar">?</div>
+    <button class="btn btn-sm btn-outline" onclick="clearAuth()">Logout</button>
+  </div>
+</nav>
+
+<div class="page-wrapper">
+  <h1 style="margin-bottom:8px">🍅 Study Room</h1>
+  <p style="margin-bottom:24px">Focus. Learn. Grow. Each completed session earns you XP.</p>
+
+  <div class="study-layout">
+    <!-- Left: Pomodoro -->
+    <div>
+      <!-- Affirmation -->
+      <div class="affirmation-study">
+        <div class="aff-label">💭 Today's Affirmation</div>
+        <p id="affirmation-text">Loading...</p>
+      </div>
+
+      <div class="pomodoro-card">
+        <div class="pomodoro-label">Focus Timer</div>
+        <div class="pomodoro-mode" id="mode-label">Work Session</div>
+
+        <div class="mode-selector">
+          <button class="mode-btn active" onclick="setMode('work', this)">Focus</button>
+          <button class="mode-btn" onclick="setMode('short', this)">Short Break</button>
+          <button class="mode-btn" onclick="setMode('long', this)">Long Break</button>
+        </div>
+
+        <div style="height:16px"></div>
+
+        <div class="timer-ring-wrap">
+          <svg class="timer-ring" width="220" height="220" viewBox="0 0 220 220">
+            <circle class="timer-ring-bg" cx="110" cy="110" r="96" fill="none" stroke-width="10"/>
+            <circle class="timer-ring-fill" id="ring-fill" cx="110" cy="110" r="96" fill="none" stroke-width="10"
+              stroke-dasharray="603.19" stroke-dashoffset="0"/>
+          </svg>
+          <div class="timer-display">
+            <div class="timer-time" id="timer-display">25:00</div>
+            <div class="timer-session" id="session-label">Session 1</div>
+          </div>
+        </div>
+
+        <div class="timer-controls">
+          <button class="timer-btn timer-btn-secondary" onclick="resetTimer()" title="Reset">↺</button>
+          <button class="timer-btn timer-btn-primary" id="start-btn" onclick="toggleTimer()">▶</button>
+          <button class="timer-btn timer-btn-secondary" onclick="skipSession()" title="Skip">⏭</button>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div class="settings-card mt-16">
+        <h3>⚙️ Timer Settings</h3>
+        <div class="settings-row">
+          <label>Focus duration (min)</label>
+          <input type="number" id="work-duration" value="25" min="1" max="60" onchange="updateDurations()">
+        </div>
+        <div class="settings-row">
+          <label>Short break (min)</label>
+          <input type="number" id="short-duration" value="5" min="1" max="30" onchange="updateDurations()">
+        </div>
+        <div class="settings-row" style="margin-bottom:0">
+          <label>Long break (min)</label>
+          <input type="number" id="long-duration" value="15" min="1" max="60" onchange="updateDurations()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Stats -->
+    <div class="side-stats">
+      <div class="card">
+        <div class="stat-card" style="box-shadow:none;border:none;padding:0;margin-bottom:12px">
+          <div class="stat-icon amber">🔥</div>
+          <div class="stat-info">
+            <h3 id="streak-display">0</h3>
+            <p>Day Streak</p>
+          </div>
+        </div>
+        <div class="stat-card" style="box-shadow:none;border:none;padding:0;margin-bottom:12px">
+          <div class="stat-icon purple">✨</div>
+          <div class="stat-info">
+            <h3 id="xp-display">0</h3>
+            <p>Total XP</p>
+          </div>
+        </div>
+        <div class="stat-card" style="box-shadow:none;border:none;padding:0">
+          <div class="stat-icon green">🍅</div>
+          <div class="stat-info">
+            <h3 id="sessions-today">0</h3>
+            <p>Sessions Today</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="xp-log">
+        <h3>Recent Activity</h3>
+        <div id="xp-log-list">
+          <p style="font-size:0.85rem;color:var(--text-muted)">No recent activity yet</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Session Complete Modal -->
+<div class="session-complete-overlay" id="session-overlay">
+  <div class="session-complete-card">
+    <div class="icon" id="overlay-icon">🎉</div>
+    <h2 id="overlay-title">Session Complete!</h2>
+    <p id="overlay-msg">You earned +30 XP. Keep up the great work!</p>
+    <button class="btn btn-primary btn-full" onclick="dismissOverlay()">Continue →</button>
+  </div>
+</div>
+
+<button class="chatbot-toggle" id="chat-toggle">💬</button>
+<div class="chatbot-window" id="chatbot-window">
+  <div class="chatbot-header">
+    <span>🤖 Career Advisor</span>
+    <button onclick="toggleChat()" style="background:none;border:none;color:white;cursor:pointer;font-size:1.1rem">✕</button>
+  </div>
+  <div class="chatbot-messages" id="chat-messages">
+    <div class="chat-msg bot">Ready to study? Ask me anything during your break! 🍅</div>
+  </div>
+  <div class="chatbot-input">
+    <input type="text" id="chat-input" placeholder="Ask me anything..." onkeydown="if(event.key==='Enter') sendChat()">
+    <button onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/study.js"></script>
+</body>
+</html>
